@@ -10,16 +10,14 @@ class TodoScreen extends StatelessWidget {
     final TextEditingController controller = TextEditingController();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Todo (Provider)"),
-      ),
+      appBar: AppBar(title: const Text("Todo App")),
       body: Column(
         children: [
 
-          // ✅ Selector (optimized rebuild)
+          // 🔹 Task count (optimized)
           Selector<TaskProvider, int>(
-            selector: (context, provider) => provider.tasks.length,
-            builder: (context, count, child) {
+            selector: (_, provider) => provider.tasks.length,
+            builder: (_, count, __) {
               return Padding(
                 padding: const EdgeInsets.all(8),
                 child: Text("Total Tasks: $count"),
@@ -27,6 +25,7 @@ class TodoScreen extends StatelessWidget {
             },
           ),
 
+          // 🔹 Add task
           Padding(
             padding: const EdgeInsets.all(8),
             child: TextField(
@@ -38,7 +37,6 @@ class TodoScreen extends StatelessWidget {
             ),
           ),
 
-          // ✅ context.read (no rebuild)
           ElevatedButton(
             onPressed: () {
               if (controller.text.isNotEmpty) {
@@ -51,20 +49,87 @@ class TodoScreen extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          // ✅ Consumer (list rebuild only)
+          // 🔹 Task list
           Expanded(
             child: Consumer<TaskProvider>(
-              builder: (context, provider, child) {
+              builder: (context, provider, _) {
                 return ListView.builder(
                   itemCount: provider.tasks.length,
                   itemBuilder: (context, index) {
+                    final task = provider.tasks[index];
+
                     return ListTile(
-                      title: Text(provider.tasks[index]),
+                      leading: Checkbox(
+                        value: task.isCompleted,
+                        onChanged: (_) {
+                          context.read<TaskProvider>().toggleTask(index);
+                        },
+                      ),
+
+                      title: Text(
+                        task.title,
+                        style: TextStyle(
+                          decoration: task.isCompleted
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+
+                      // ✏️ Edit
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+
+                          IconButton(
+                            icon: const Icon(Icons.edit),
+                            onPressed: () {
+                              _showEditDialog(context, index, task.title);
+                            },
+                          ),
+
+                          // 🗑 Delete
+                          IconButton(
+                            icon: const Icon(Icons.delete),
+                            onPressed: () {
+                              context.read<TaskProvider>().deleteTask(index);
+                            },
+                          ),
+                        ],
+                      ),
                     );
                   },
                 );
               },
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 🔹 Edit dialog
+  void _showEditDialog(BuildContext context, int index, String oldTitle) {
+    final TextEditingController editController =
+    TextEditingController(text: oldTitle);
+
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text("Edit Task"),
+        content: TextField(controller: editController),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () {
+              context
+                  .read<TaskProvider>()
+                  .editTask(index, editController.text);
+              Navigator.pop(context);
+            },
+            child: const Text("Save"),
           ),
         ],
       ),
