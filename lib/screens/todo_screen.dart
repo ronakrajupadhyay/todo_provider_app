@@ -11,10 +11,19 @@ class TodoScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text("Todo App")),
+
+      // ✅ FAB added (navigation)
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.pushNamed(context, '/add-task');
+        },
+        child: const Icon(Icons.add),
+      ),
+
       body: Column(
         children: [
 
-          // 🔹 Task count (optimized)
+          // 🔹 Task count
           Selector<TaskProvider, int>(
             selector: (_, provider) => provider.tasks.length,
             builder: (_, count, __) {
@@ -25,7 +34,7 @@ class TodoScreen extends StatelessWidget {
             },
           ),
 
-          // 🔹 Add task
+          // 🔹 Inline Add Task (unchanged)
           Padding(
             padding: const EdgeInsets.all(8),
             child: TextField(
@@ -49,7 +58,7 @@ class TodoScreen extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          // 🔹 Task list
+          // 🔹 Task List
           Expanded(
             child: Consumer<TaskProvider>(
               builder: (context, provider, _) {
@@ -75,11 +84,11 @@ class TodoScreen extends StatelessWidget {
                         ),
                       ),
 
-                      // ✏️ Edit
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
 
+                          // ✏️ Edit
                           IconButton(
                             icon: const Icon(Icons.edit),
                             onPressed: () {
@@ -107,7 +116,7 @@ class TodoScreen extends StatelessWidget {
     );
   }
 
-  // 🔹 Edit dialog
+  // 🔹 Edit dialog (INSIDE class – VERY IMPORTANT)
   void _showEditDialog(BuildContext context, int index, String oldTitle) {
     final TextEditingController editController =
     TextEditingController(text: oldTitle);
