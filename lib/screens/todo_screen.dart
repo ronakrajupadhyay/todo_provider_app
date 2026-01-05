@@ -1,147 +1,88 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/task_provider.dart';
+import '../models/task.dart';
+import 'add_task_screen.dart';
 
 class TodoScreen extends StatelessWidget {
   const TodoScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final TextEditingController controller = TextEditingController();
+    final provider = context.watch<TaskProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text("Todo App")),
-
-      // ✅ FAB added (navigation)
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.pushNamed(context, '/add-task');
-        },
-        child: const Icon(Icons.add),
+      appBar: AppBar(
+        title: const Text("Todo App"),
+        actions: [
+          DropdownButton<SortBy>(
+            value: provider.sortBy, // ✅ FIX
+            underline: const SizedBox(),
+            onChanged: (value) {
+              if (value != null) provider.setSortBy(value);
+            },
+            items: SortBy.values.map((sort) {
+              return DropdownMenuItem(
+                value: sort,
+                child: Text(sort.name),
+              );
+            }).toList(),
+          ),
+        ],
       ),
-
       body: Column(
         children: [
-
-          // 🔹 Task count
-          Selector<TaskProvider, int>(
-            selector: (_, provider) => provider.tasks.length,
-            builder: (_, count, __) {
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: TaskFilter.values.map((filter) {
               return Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text("Total Tasks: $count"),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: ChoiceChip(
+                  label: Text(filter.name),
+                  selected: provider.filter == filter, // ✅ FIX
+                  onSelected: (_) => provider.setFilter(filter),
+                ),
               );
-            },
+            }).toList(),
           ),
 
-          // 🔹 Inline Add Task (unchanged)
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                hintText: "Enter task",
-                border: OutlineInputBorder(),
-              ),
-            ),
-          ),
-
-          ElevatedButton(
-            onPressed: () {
-              if (controller.text.isNotEmpty) {
-                context.read<TaskProvider>().addTask(controller.text);
-                controller.clear();
-              }
-            },
-            child: const Text("Add Task"),
-          ),
-
-          const SizedBox(height: 10),
-
-          // 🔹 Task List
           Expanded(
-            child: Consumer<TaskProvider>(
-              builder: (context, provider, _) {
-                return ListView.builder(
-                  itemCount: provider.tasks.length,
-                  itemBuilder: (context, index) {
-                    final task = provider.tasks[index];
-
-                    return ListTile(
-                      leading: Checkbox(
-                        value: task.isCompleted,
-                        onChanged: (_) {
-                          context.read<TaskProvider>().toggleTask(index);
-                        },
-                      ),
-
-                      title: Text(
-                        task.title,
-                        style: TextStyle(
-                          decoration: task.isCompleted
-                              ? TextDecoration.lineThrough
-                              : null,
-                        ),
-                      ),
-
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-
-                          // ✏️ Edit
-                          IconButton(
-                            icon: const Icon(Icons.edit),
-                            onPressed: () {
-                              _showEditDialog(context, index, task.title);
-                            },
-                          ),
-
-                          // 🗑 Delete
-                          IconButton(
-                            icon: const Icon(Icons.delete),
-                            onPressed: () {
-                              context.read<TaskProvider>().deleteTask(index);
-                            },
-                          ),
-                        ],
-                      ),
-                    );
-                  },
+            child: ListView.builder(
+              itemCount: provider.filteredTasks.length,
+              itemBuilder: (context, index) {
+                final task = provider.filteredTasks[index];
+                return ListTile(
+                  title: Text(
+                    task.title,
+                    style: TextStyle(
+                      decoration: task.isCompleted
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
+                  ),
+                  trailing: Checkbox(
+                    value: task.isCompleted,
+                    onChanged: (_) => provider.toggleTask(task),
+                  ),
                 );
               },
             ),
           ),
         ],
       ),
-    );
-  }
 
-  // 🔹 Edit dialog (INSIDE class – VERY IMPORTANT)
-  void _showEditDialog(BuildContext context, int index, String oldTitle) {
-    final TextEditingController editController =
-    TextEditingController(text: oldTitle);
-
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text("Edit Task"),
-        content: TextField(controller: editController),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text("Cancel"),
-          ),
-          TextButton(
-            onPressed: () {
-              context
-                  .read<TaskProvider>()
-                  .editTask(index, editController.text);
-              Navigator.pop(context);
-            },
-            child: const Text("Save"),
-          ),
-        ],
+      floatingActionButton: FloatingActionButton(
+        child: const Icon(Icons.add),
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const AddTaskScreen(),
+            ),
+          );
+        },
       ),
+
     );
   }
 }

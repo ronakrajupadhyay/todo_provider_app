@@ -1,38 +1,54 @@
 import 'package:flutter/material.dart';
+import '../models/task.dart';
 
-class Task {
-  String title;
-  bool isCompleted;
-
-  Task({required this.title, this.isCompleted = false});
-}
+enum TaskFilter { all, active, completed }
+enum SortBy { date, priority }
 
 class TaskProvider extends ChangeNotifier {
   final List<Task> _tasks = [];
 
-  List<Task> get tasks => _tasks;
+  TaskFilter _filter = TaskFilter.all;
+  SortBy _sortBy = SortBy.date;
 
-  // CREATE
-  void addTask(String title) {
-    _tasks.add(Task(title: title));
+  // 👇 PUBLIC GETTERS (IMPORTANT)
+  TaskFilter get filter => _filter;
+  SortBy get sortBy => _sortBy;
+
+  List<Task> get filteredTasks {
+    List<Task> filtered = List.from(_tasks);
+
+    if (_filter == TaskFilter.active) {
+      filtered = filtered.where((t) => !t.isCompleted).toList();
+    } else if (_filter == TaskFilter.completed) {
+      filtered = filtered.where((t) => t.isCompleted).toList();
+    }
+
+    if (_sortBy == SortBy.date) {
+      filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    } else {
+      filtered.sort((a, b) => a.priority.compareTo(b.priority));
+    }
+
+    return filtered;
+  }
+
+  void addTask(Task task) {
+    _tasks.add(task);
     notifyListeners();
   }
 
-  // UPDATE (toggle complete)
-  void toggleTask(int index) {
-    _tasks[index].isCompleted = !_tasks[index].isCompleted;
+  void toggleTask(Task task) {
+    task.isCompleted = !task.isCompleted;
     notifyListeners();
   }
 
-  // UPDATE (edit title)
-  void editTask(int index, String newTitle) {
-    _tasks[index].title = newTitle;
+  void setFilter(TaskFilter filter) {
+    _filter = filter;
     notifyListeners();
   }
 
-  // DELETE
-  void deleteTask(int index) {
-    _tasks.removeAt(index);
+  void setSortBy(SortBy sortBy) {
+    _sortBy = sortBy;
     notifyListeners();
   }
 }

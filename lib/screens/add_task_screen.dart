@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/task_provider.dart';
+import '../models/task.dart';
+
 
 class AddTaskScreen extends StatefulWidget {
   const AddTaskScreen({super.key});
@@ -44,19 +48,34 @@ class _AddTaskScreenState extends State<AddTaskScreen> {
   // 🚀 Submit
   void _submit() {
     if (_formKey.currentState!.validate()) {
-      print("Title: ${_titleController.text}");
-      print("Description: ${_descriptionController.text}");
-      print("Due Date: ${_dateController.text}");
-      print("Priority: $_priority}");
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Task Added')),
+      // Priority string → int
+      int priorityValue;
+      switch (_priority) {
+        case 'High':
+          priorityValue = 1;
+          break;
+        case 'Medium':
+          priorityValue = 2;
+          break;
+        default:
+          priorityValue = 3;
+      }
+
+      // 🔥 ADD TASK TO PROVIDER
+      context.read<TaskProvider>().addTask(
+        Task(
+          title: _titleController.text.trim(),
+          createdAt: DateTime.now(),
+          priority: priorityValue,
+        ),
       );
 
-      _formKey.currentState!.reset();
-      _dateController.clear();
+      // 🔙 Go back to TodoScreen
+      Navigator.pop(context);
     }
   }
+
 
   @override
   void dispose() {
